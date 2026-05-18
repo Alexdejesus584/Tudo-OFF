@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerar Oferta - Tudo Off</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-gray-900 text-white flex flex-col">
+        <div class="h-16 flex items-center justify-center border-b border-gray-800">
+            <h1 class="text-xl font-bold tracking-wider">TUDO OFF <span class="text-blue-500">PRO</span></h1>
+        </div>
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <a href="/dashboard" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition"><i class="fas fa-home w-5"></i> Início / Métricas</a>
+            <a href="/gerar" class="flex items-center gap-3 px-4 py-3 bg-blue-600 text-white rounded-lg transition"><i class="fas fa-magic w-5"></i> Gerar Oferta</a>
+            <a href="/configuracoes" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition"><i class="fas fa-cog w-5"></i> Configurações (API)</a>
+        </nav>
+        <div class="p-4 border-t border-gray-800">
+            <a href="/logout" class="flex items-center gap-3 px-4 py-2 text-red-400 hover:bg-gray-800 hover:text-red-300 rounded transition"><i class="fas fa-sign-out-alt w-5"></i> Sair</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-gray-50 p-8">
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-800">Painel de Criação</h2>
+            <p class="text-sm text-gray-500">Crie ofertas unitárias ou programe o agendamento de dezenas de links em lote com apenas um clique.</p>
+        </div>
+
+        <!-- Abas -->
+        <div class="flex gap-4 mb-6 border-b border-gray-200">
+            <button onclick="switchTab('single')" id="tab-single" class="pb-3 px-4 font-bold text-blue-600 border-b-2 border-blue-600 transition">
+                <i class="fas fa-file-invoice mr-2"></i> Oferta Única
+            </button>
+            <button onclick="switchTab('batch')" id="tab-batch" class="pb-3 px-4 font-bold text-gray-500 hover:text-gray-700 transition">
+                <i class="fas fa-layer-group mr-2"></i> Geração em Lote
+            </button>
+        </div>
+
+        <!-- Conteúdo Aba 1: Oferta Única -->
+        <div id="content-single" class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 max-w-4xl">
+            <form id="offerForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Cole o link do produto (Mercado Livre):</label>
+                    <input type="url" id="productUrl" placeholder="https://produto.mercadolivre.com.br/..." class="w-full p-3 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 text-sm">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Selecione a Inteligência Artificial para gerar a Copy:</label>
+                    <select id="aiProviderSingle" class="w-full p-3 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 text-sm bg-white">
+                        <option value="gemini">Google Gemini (Flash)</option>
+                        <option value="openai">OpenAI (ChatGPT)</option>
+                        <option value="kimi">Kimi K2 (Moonshot AI)</option>
+                        <option value="openrouter">OpenRouter (Múltiplos Modelos / DeepSeek / Gemini)</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg w-full flex justify-center items-center gap-2 shadow transition">
+                    <i class="fas fa-magic"></i>
+                    <span>Buscar Dados e Gerar Mensagem</span>
+                </button>
+            </form>
+
+            <!-- Preview Único -->
+            <div class="mt-8 p-6 border border-green-100 rounded-xl hidden bg-green-50/50 shadow-inner" id="preview-area">
+                <h3 class="text-lg font-bold mb-4 text-green-700 flex items-center gap-2">
+                    <i class="fas fa-check-circle"></i> Oferta Criada!
+                </h3>
+
+                <!-- Alerta de falha na IA -->
+                <div id="aiWarningAlert" class="mb-6 p-4 bg-amber-50 border-l-4 border-amber-500 text-amber-800 rounded-r-lg text-sm hidden shadow-sm">
+                    <div class="flex items-start gap-2">
+                        <i class="fas fa-exclamation-triangle mt-0.5 text-amber-600 text-base"></i>
+                        <div>
+                            <span class="font-bold">⚠️ Atenção: A Inteligência Artificial falhou ao gerar a copy personalizada!</span>
+                            <p id="aiWarningText" class="mt-1 font-mono text-xs text-amber-700 bg-amber-100/50 p-2 rounded border border-amber-200/50"></p>
+                            <p class="mt-2 text-xs">O sistema aplicou o <strong>template padrão de contingência</strong> abaixo. Por favor, acesse a aba <a href="/configuracoes" class="underline font-bold text-amber-900 hover:text-amber-950">Configurações (API)</a> para atualizar e corrigir suas chaves de acesso da IA.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="w-full md:w-1/3 flex flex-col items-center">
+                        <img id="previewImage" src="" alt="Produto" class="rounded-xl shadow-sm w-full object-contain bg-white p-4 border border-gray-200">
+                    </div>
+                    
+                    <div class="w-full md:w-2/3">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Copy da Mensagem (Editável):</label>
+                        <textarea id="previewMessage" rows="8" class="w-full p-3 border border-gray-300 rounded font-mono text-sm bg-white focus:ring-green-500 focus:border-green-500 shadow-sm"></textarea>
+                        
+                        <!-- Botões de Cópia Rápida -->
+                        <div class="mt-2 flex gap-2">
+                            <button type="button" id="copyTextBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-1.5 px-3 rounded text-xs transition inline-flex items-center gap-1 shadow-sm">
+                                <i class="fas fa-copy"></i> Copiar Texto da Copy
+                            </button>
+                            <button type="button" id="copyImageBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-1.5 px-3 rounded text-xs transition inline-flex items-center gap-1 shadow-sm">
+                                <i class="fas fa-image"></i> Copiar Imagem do Produto
+                            </button>
+                        </div>
+
+                        <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                            <h4 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-1.5"><i class="fas fa-share-alt text-blue-500"></i> Envio e Agendamento:</h4>
+                            
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <div class="flex-1 flex flex-col gap-1">
+                                    <label class="text-xs text-gray-500 font-medium">Agendar horário para envio automático:</label>
+                                    <input type="datetime-local" id="scheduleTime" class="p-2.5 border border-gray-300 rounded text-sm w-full">
+                                </div>
+                                <div class="flex items-end gap-2 w-full sm:w-auto">
+                                    <button type="button" id="scheduleBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-5 rounded-lg shadow transition transform hover:-translate-y-0.5 text-sm w-full sm:w-auto whitespace-nowrap">
+                                        ⏰ Agendar Fila
+                                    </button>
+                                    <button type="button" id="dispararAgoraBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-5 rounded-lg shadow transition transform hover:-translate-y-0.5 text-sm w-full sm:w-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                        <i class="fas fa-paper-plane"></i> ⚡ Disparar Agora
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-2">O agendamento e o disparo imediato utilizam a Evolution API configurada.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conteúdo Aba 2: Geração em Lote -->
+        <div id="content-batch" class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 max-w-4xl hidden">
+            <form id="batchForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Cole a lista de links (Um link do Mercado Livre por linha):</label>
+                    <textarea id="batchUrls" rows="6" required placeholder="https://produto.mercadolivre.com.br/...\nhttps://produto.mercadolivre.com.br/..." class="w-full p-3 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 text-sm font-mono"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Início do Agendamento (Primeiro Disparo):</label>
+                        <input type="datetime-local" id="batchStartTime" required class="w-full p-3 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Intervalo entre disparos (em minutos):</label>
+                        <select id="batchInterval" class="w-full p-3 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 text-sm bg-white">
+                            <option value="5">5 minutos</option>
+                            <option value="10" selected>10 minutos</option>
+                            <option value="15">15 minutos</option>
+                            <option value="30">30 minutos</option>
+                            <option value="60">1 hora</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Selecione a Inteligência Artificial:</label>
+                    <select id="aiProviderBatch" class="w-full p-3 border border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500 text-sm bg-white">
+                        <option value="gemini">Google Gemini (Flash)</option>
+                        <option value="openai">OpenAI (ChatGPT)</option>
+                        <option value="kimi">Kimi K2 (Moonshot AI)</option>
+                        <option value="openrouter">OpenRouter (Múltiplos Modelos / DeepSeek / Gemini)</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="batchSubmitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg w-full flex justify-center items-center gap-2 shadow transition">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Processar Lote e Agendar Automaticamente</span>
+                </button>
+            </form>
+
+            <!-- Relatório do Lote -->
+            <div id="batchReport" class="mt-8 p-6 border border-gray-200 rounded-xl hidden bg-gray-50">
+                <h3 class="font-bold text-gray-700 mb-4 flex items-center gap-2 text-lg"><i class="fas fa-clipboard-list text-blue-500"></i> Relatório de Processamento</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse bg-white rounded-lg shadow-sm overflow-hidden border border-gray-100">
+                        <thead>
+                            <tr class="text-xs font-semibold text-gray-500 uppercase bg-gray-50">
+                                <th class="px-6 py-3 border-b">Link do Produto</th>
+                                <th class="px-6 py-3 border-b text-center">Horário Agendado</th>
+                                <th class="px-6 py-3 border-b text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchReportBody">
+                            <!-- Inserido dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Função para Alternar Abas
+        function switchTab(tab) {
+            const btnSingle = document.getElementById('tab-single');
+            const btnBatch = document.getElementById('tab-batch');
+            const contentSingle = document.getElementById('content-single');
+            const contentBatch = document.getElementById('content-batch');
+
+            if (tab === 'single') {
+                btnSingle.className = 'pb-3 px-4 font-bold text-blue-600 border-b-2 border-blue-600 transition';
+                btnBatch.className = 'pb-3 px-4 font-bold text-gray-500 hover:text-gray-700 transition';
+                contentSingle.classList.remove('hidden');
+                contentBatch.classList.add('hidden');
+            } else {
+                btnBatch.className = 'pb-3 px-4 font-bold text-blue-600 border-b-2 border-blue-600 transition';
+                btnSingle.className = 'pb-3 px-4 font-bold text-gray-500 hover:text-gray-700 transition';
+                contentBatch.classList.remove('hidden');
+                contentSingle.classList.add('hidden');
+                
+                // Set default starting time to current + 5min
+                const now = new Date();
+                now.setMinutes(now.getMinutes() + 5);
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('batchStartTime').value = now.toISOString().slice(0, 16);
+            }
+        }
+
+        // LÓGICA DE GERAÇÃO ÚNICA
+        let currentFinalLink = ''; 
+        let currentShortId = ''; 
+        document.getElementById('offerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const previewArea = document.getElementById('preview-area');
+            const urlInput = document.getElementById('productUrl').value;
+            const aiProvider = document.getElementById('aiProviderSingle').value;
+
+            btn.innerHTML = '⏳ Extraindo dados e pensando...';
+            btn.disabled = true;
+            previewArea.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/gerar-oferta', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: urlInput, aiProvider: aiProvider })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('previewImage').src = result.data.imageUrl;
+                    document.getElementById('previewMessage').value = result.data.messagePreview;
+                    currentFinalLink = result.data.finalLink;
+                    currentShortId = result.data.shortId;
+                    
+                    // Tratamento de aviso de IA
+                    const aiAlert = document.getElementById('aiWarningAlert');
+                    const aiText = document.getElementById('aiWarningText');
+                    if (result.data.aiError) {
+                        aiText.innerText = result.data.aiError;
+                        aiAlert.classList.remove('hidden');
+                    } else {
+                        aiAlert.classList.add('hidden');
+                    }
+
+                    const now = new Date();
+                    now.setMinutes(now.getMinutes() + 5);
+                    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                    document.getElementById('scheduleTime').value = now.toISOString().slice(0,16);
+
+                    previewArea.classList.remove('hidden');
+                } else {
+                    alert('Erro: ' + (result.error || 'Não foi possível ler o link.'));
+                }
+            } catch (err) {
+                alert('Erro de conexão com o servidor local.');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-magic"></i> Buscar Dados e Gerar Mensagem';
+                btn.disabled = false;
+            }
+        });
+
+        // Copiar Texto da Copy
+        document.getElementById('copyTextBtn').addEventListener('click', () => {
+            const textarea = document.getElementById('previewMessage');
+            textarea.select();
+            document.execCommand('copy');
+            alert('📋 Texto copiado para a área de transferência com sucesso!');
+        });
+
+        // Copiar Imagem do Produto
+        document.getElementById('copyImageBtn').addEventListener('click', async () => {
+            const imageUrl = document.getElementById('previewImage').src;
+            if (!imageUrl) return alert('Nenhuma imagem disponível.');
+
+            const btn = document.getElementById('copyImageBtn');
+            btn.innerHTML = '⏳ Copiando...';
+            btn.disabled = true;
+
+            try {
+                // Baixa a imagem no frontend e converte para blob PNG para a API do clipboard
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                
+                // Converte para PNG se não for para evitar incompatibilidades do clipboard
+                let pngBlob = blob;
+                if (!blob.type.includes('png')) {
+                    // Tenta forçar a cópia como JPEG/PNG
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.src = imageUrl;
+                    await new Promise((res, rej) => {
+                        img.onload = res;
+                        img.onerror = rej;
+                    });
+                    
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    
+                    pngBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+                }
+
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        'image/png': pngBlob
+                    })
+                ]);
+                alert('✅ Imagem copiada com sucesso! Abra o WhatsApp e use Ctrl+V para colar.');
+            } catch (err) {
+                console.error('Falha ao copiar imagem:', err);
+                // Fallback seguro abrindo a imagem em nova aba
+                window.open(imageUrl, '_blank');
+                alert('⚠️ Restrição de CORS ou segurança do navegador impediu a cópia automática. A imagem foi aberta em uma nova aba. Clique nela com o botão direito e escolha "Copiar Imagem".');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-image"></i> Copiar Imagem do Produto';
+                btn.disabled = false;
+            }
+        });
+
+        // Agendar Fila
+        document.getElementById('scheduleBtn').addEventListener('click', async () => {
+            const message = document.getElementById('previewMessage').value;
+            const imageUrl = document.getElementById('previewImage').src;
+            const scheduleTime = document.getElementById('scheduleTime').value;
+
+            if (!scheduleTime) return alert('Por favor, selecione uma data e hora.');
+
+            const btn = document.getElementById('scheduleBtn');
+            btn.innerHTML = '⏳ Agendando...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/agendar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, imageUrl, finalLink: currentFinalLink, scheduleTime, shortId: currentShortId })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('✅ Oferta agendada com sucesso! O Cron fará o disparo.');
+                    document.getElementById('preview-area').classList.add('hidden');
+                    document.getElementById('offerForm').reset();
+                } else {
+                    alert('Erro ao agendar: ' + result.error);
+                }
+            } catch (err) {
+                alert('Erro ao agendar.');
+            } finally {
+                btn.innerHTML = '⏰ Agendar Fila';
+                btn.disabled = false;
+            }
+        });
+
+        // Disparar Agora via API (Evolution API)
+        document.getElementById('dispararAgoraBtn').addEventListener('click', async () => {
+            const message = document.getElementById('previewMessage').value;
+            const imageUrl = document.getElementById('previewImage').src;
+
+            if (!confirm('Deseja realmente disparar esta mensagem e imagem AGORA para o WhatsApp configurado?')) {
+                return;
+            }
+
+            const btn = document.getElementById('dispararAgoraBtn');
+            btn.innerHTML = '⏳ Disparando...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/disparar-agora', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, imageUrl })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('🚀 Mensagem e imagem disparadas com sucesso via Evolution API!');
+                    document.getElementById('preview-area').classList.add('hidden');
+                    document.getElementById('offerForm').reset();
+                } else {
+                    alert('❌ Erro ao disparar: ' + result.error + '\n\nVerifique se a Evolution API está rodando e se a instância está conectada.');
+                }
+            } catch (err) {
+                alert('❌ Erro de conexão ao tentar disparar mensagem.');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-paper-plane"></i> ⚡ Disparar Agora';
+                btn.disabled = false;
+            }
+        });
+
+        // LÓGICA DE AGENDAMENTO EM LOTE
+        document.getElementById('batchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('batchSubmitBtn');
+            const urls = document.getElementById('batchUrls').value;
+            const aiProvider = document.getElementById('aiProviderBatch').value;
+            const startScheduleTime = document.getElementById('batchStartTime').value;
+            const intervalMinutes = document.getElementById('batchInterval').value;
+            
+            const reportDiv = document.getElementById('batchReport');
+            const reportBody = document.getElementById('batchReportBody');
+
+            btn.innerHTML = '⏳ Processando lote (Scraping + Criação Copy)...';
+            btn.disabled = true;
+            reportDiv.classList.add('hidden');
+            reportBody.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/agendar-lote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ urls, aiProvider, startScheduleTime, intervalMinutes })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    result.results.forEach(res => {
+                        const tr = document.createElement('tr');
+                        tr.className = 'border-b hover:bg-gray-50 transition';
+                        
+                        const tdUrl = document.createElement('td');
+                        tdUrl.className = 'px-6 py-4 text-xs font-mono text-gray-600 truncate max-w-xs';
+                        tdUrl.innerText = res.url;
+                        
+                        const tdTime = document.createElement('td');
+                        tdTime.className = 'px-6 py-4 text-sm text-center text-gray-700';
+                        tdTime.innerText = res.success ? res.scheduleTime.replace('T', ' ') : '-';
+
+                        const tdStatus = document.createElement('td');
+                        tdStatus.className = 'px-6 py-4 text-sm text-center';
+                        
+                        if (res.success) {
+                            tdStatus.innerHTML = '<span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-semibold">Agendado</span>';
+                        } else {
+                            tdStatus.innerHTML = `<span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-semibold" title="${res.error}">Erro</span>`;
+                        }
+
+                        tr.appendChild(tdUrl);
+                        tr.appendChild(tdTime);
+                        tr.appendChild(tdStatus);
+                        reportBody.appendChild(tr);
+                    });
+
+                    reportDiv.classList.remove('hidden');
+                    alert('✅ Lote processado com sucesso! Verifique a tabela abaixo.');
+                    document.getElementById('batchUrls').value = '';
+                } else {
+                    alert('Erro ao processar lote: ' + result.error);
+                }
+            } catch (err) {
+                alert('Erro de conexão ao processar lote.');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-layer-group"></i> Processar Lote e Agendar Automaticamente';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

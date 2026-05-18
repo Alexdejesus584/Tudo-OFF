@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Tudo Off</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-gray-900 text-white flex flex-col font-sans">
+        <div class="h-16 flex items-center justify-center border-b border-gray-800">
+            <h1 class="text-xl font-bold tracking-wider">TUDO OFF <span class="text-blue-500">PRO</span></h1>
+        </div>
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <a href="/dashboard" class="flex items-center gap-3 px-4 py-3 bg-blue-600 text-white rounded-lg transition"><i class="fas fa-home w-5"></i> Início / Métricas</a>
+            <a href="/gerar" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition"><i class="fas fa-magic w-5"></i> Gerar Oferta</a>
+            <a href="/configuracoes" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition"><i class="fas fa-cog w-5"></i> Configurações (API)</a>
+        </nav>
+        <div class="p-4 border-t border-gray-800">
+            <a href="/logout" class="flex items-center gap-3 px-4 py-2 text-red-400 hover:bg-gray-800 hover:text-red-300 rounded transition"><i class="fas fa-sign-out-alt w-5"></i> Sair</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-gray-50 p-8 font-sans">
+        <div class="mb-8 flex justify-between items-center">
+            <h2 class="text-2xl font-bold text-gray-800">Visão Geral</h2>
+            <div class="text-sm text-gray-500">Bem-vindo de volta, Admin</div>
+        </div>
+
+        <!-- Metrics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 border-l-4 border-l-blue-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Ofertas Enviadas</p>
+                        <h3 class="text-3xl font-bold text-gray-800 mt-2"><%= metrics.sent %></h3>
+                    </div>
+                    <div class="p-3 bg-blue-50 rounded-lg text-blue-500"><i class="fas fa-paper-plane"></i></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 border-l-4 border-l-green-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Total de Cliques</p>
+                        <h3 class="text-3xl font-bold text-gray-800 mt-2"><%= metrics.clicks %></h3>
+                    </div>
+                    <div class="p-3 bg-green-50 rounded-lg text-green-500"><i class="fas fa-mouse-pointer"></i></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 border-l-4 border-l-purple-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Ofertas Pendentes (Fila)</p>
+                        <h3 class="text-3xl font-bold text-gray-800 mt-2"><%= metrics.pending %></h3>
+                    </div>
+                    <div class="p-3 bg-purple-50 rounded-lg text-purple-500"><i class="fas fa-clock"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Offers Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <div class="flex items-center gap-4">
+                    <h3 class="font-bold text-gray-700">Últimas Ofertas Geradas</h3>
+                    <button id="deleteBtn" onclick="deleteSelected()" class="hidden bg-red-100 text-red-700 hover:bg-red-200 text-xs font-bold py-1.5 px-3 rounded-lg transition items-center gap-1">
+                        <i class="fas fa-trash-alt"></i> Apagar Selecionadas
+                    </button>
+                </div>
+                <a href="/gerar" class="text-sm text-blue-600 font-medium hover:underline">Nova Oferta &rarr;</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-xs font-semibold text-gray-500 GTM-uppercase bg-gray-50">
+                            <th class="px-6 py-3 border-b border-gray-100 w-12 text-center">
+                                <input type="checkbox" id="selectAll" onclick="toggleSelectAll()" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            </th>
+                            <th class="px-6 py-3 border-b border-gray-100">ID</th>
+                            <th class="px-6 py-3 border-b border-gray-100">Link Rastreado</th>
+                            <th class="px-6 py-3 border-b border-gray-100 text-center">Cliques</th>
+                            <th class="px-6 py-3 border-b border-gray-100 text-center">Status</th>
+                            <th class="px-6 py-3 border-b border-gray-100 text-center">Compartilhar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if(recentOffers.length === 0) { %>
+                            <tr><td colspan="6" class="px-6 py-8 text-center text-gray-400">Nenhuma oferta registrada ainda.</td></tr>
+                        <% } else { %>
+                            <% recentOffers.forEach(function(offer) { %>
+                            <tr class="hover:bg-gray-50 transition border-b border-gray-50 last:border-0">
+                                <td class="px-6 py-4 text-center">
+                                    <input type="checkbox" name="offerSelect" value="<%= offer.id %>" onclick="updateDeleteButton()" class="offer-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-700">#<%= offer.id %></td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="/r/<%= offer.shortId %>" target="_blank" class="text-blue-500 hover:underline font-mono">/r/<%= offer.shortId %></a>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-center font-bold text-gray-700"><%= offer.clicks %></td>
+                                <td class="px-6 py-4 text-sm text-center">
+                                    <% if(offer.status === 'ENVIADO') { %>
+                                        <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-semibold">Enviado</span>
+                                    <% } else { %>
+                                        <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-semibold">Pendente</span>
+                                    <% } %>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-center">
+                                    <!-- Ação de Compartilhamento e Disparo Imediato -->
+                                    <div class="flex justify-center gap-2">
+                                        <button onclick="shareWhatsApp('<%= encodeURIComponent(offer.message) %>')" class="bg-green-500 hover:bg-green-600 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition inline-flex items-center gap-1 shadow-sm" title="Compartilhar texto via link do WhatsApp">
+                                            <i class="fab fa-whatsapp"></i> Compartilhar
+                                        </button>
+                                        <button onclick="dispararAgoraNoDashboard('<%= offer.id %>', '<%= encodeURIComponent(offer.message) %>', '<%= encodeURIComponent(offer.imageUrl || '') %>')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition inline-flex items-center gap-1 shadow-sm" title="Disparar imagem + texto agora via Evolution API">
+                                            <i class="fas fa-paper-plane"></i> ⚡ Disparar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }); %>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Função para Compartilhar no Whatsapp via wa.me
+        function shareWhatsApp(encodedMessage) {
+            const decoded = decodeURIComponent(encodedMessage);
+            const sendUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(decoded)}`;
+            window.open(sendUrl, '_blank');
+        }
+
+        // Função para disparar na hora via API do WhatsApp
+        async function dispararAgoraNoDashboard(id, encodedMessage, encodedImageUrl) {
+            const message = decodeURIComponent(encodedMessage);
+            const imageUrl = decodeURIComponent(encodedImageUrl);
+
+            if (!confirm(`Deseja disparar imediatamente a oferta #${id} (imagem + texto) via Evolution API?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/disparar-agora', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, message, imageUrl })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert(`🚀 Oferta #${id} disparada com sucesso via Evolution API!`);
+                    window.location.reload(); // Recarrega a página para atualizar o status e as métricas
+                } else {
+                    alert('❌ Erro no disparo: ' + result.error + '\n\nVerifique se a Evolution API está ativa e se a instância está conectada.');
+                }
+            } catch (err) {
+                alert('❌ Erro ao conectar no servidor local para disparo.');
+            }
+        }
+
+        // Selecionar tudo / Deselecionar tudo
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const checkboxes = document.getElementsByName('offerSelect');
+            
+            checkboxes.forEach(cb => {
+                cb.checked = selectAllCheckbox.checked;
+            });
+            updateDeleteButton();
+        }
+
+        // Mostra ou esconde o botão de Apagar Selecionadas
+        function updateDeleteButton() {
+            const checkboxes = document.getElementsByName('offerSelect');
+            const deleteBtn = document.getElementById('deleteBtn');
+            let anyChecked = false;
+
+            checkboxes.forEach(cb => {
+                if (cb.checked) anyChecked = true;
+            });
+
+            if (anyChecked) {
+                deleteBtn.classList.remove('hidden');
+                deleteBtn.classList.add('inline-flex');
+            } else {
+                deleteBtn.classList.add('hidden');
+                deleteBtn.classList.remove('inline-flex');
+            }
+        }
+
+        // Apagar as ofertas selecionadas
+        async function deleteSelected() {
+            if (!confirm('Deseja realmente apagar as ofertas selecionadas? Elas serão removidas do histórico e da fila de agendamento.')) {
+                return;
+            }
+
+            const checkboxes = document.getElementsByName('offerSelect');
+            const idsToDelete = [];
+
+            checkboxes.forEach(cb => {
+                if (cb.checked) idsToDelete.push(cb.value);
+            });
+
+            try {
+                const response = await fetch('/api/deletar-ofertas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: idsToDelete })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Ofertas removidas com sucesso!');
+                    window.location.reload();
+                } else {
+                    alert('Erro ao deletar: ' + result.error);
+                }
+            } catch (err) {
+                alert('Erro de conexão ao tentar apagar ofertas.');
+            }
+        }
+    </script>
+</body>
+</html>
